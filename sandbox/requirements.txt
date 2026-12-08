@@ -3,7 +3,8 @@ scikit-learn
 nltk
 pyarrow
 emoji
-demoji
+demoji>=2.0.0
+ipykernel
 pytest
 pytest-mock
 pytest-cov

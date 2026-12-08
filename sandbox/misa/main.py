@@ -36,7 +36,7 @@ def main():
     if args.context:
         print(f"""\n ----------- Título ----------- \n{comment.get("title")}""")
         print(f"""\n ----------- Posteo original -----------\n{comment.get("context_tweet")}""")
-        print(f"""\n ----------- Artículo -----------{comment.get("body")}""")
+        print(f"""\n ----------- Artículo -----------\n{comment.get("body")}""")
     
     print("----------------------------- Aplicación de filtros -----------------------------")    
     text = comment.get("text")
