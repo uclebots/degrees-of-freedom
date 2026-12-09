@@ -10,8 +10,18 @@
 ## Pre-procesamiento de Tweets
 ### Reemplazo de Emojis
 
-Los emojis están representados digitalmente por uno o más códigos Unicode. Estos códigos son identificadores numéricos del estándar Unicode [1]. El estándar incluye la lista completa de emojis soportados con su significado en el idioma inglés.
-Además, el Repositorio de Datos Locales Comunes de Unicode (CLDR) proporciona nombres cortos para cada emoji, facilitando su referencia y uso en diferentes idiomas y plataformas. 
+Los emojis están representados digitalmente por uno o más códigos Unicode. Estos códigos son identificadores numéricos del estándar Unicode [1]. El estándar incluye la lista completa de emojis soportados con su significado en el idioma inglés [2].
+El Repositorio de Datos Locales Comunes de Unicode (CLDR) proporciona nombres cortos para cada emoji, facilitando su referencia y uso en diferentes idiomas y plataformas [3]. 
+Los emojis con tono de piel están compuestos por el emoji y un código unicode para el tono de piel.
+
+|Tono|Unicode|Significado|
+|----|-------|-----------|
+|&#x1F3FB;|U+1F3FB|Tono claro|
+|&#x1F3FC;|U+1F3FC|Tono medio claro|
+|&#x1F3FD;|U+1F3FD|Tono medio|
+|&#x1F3FE;|U+1F3FE|Tono medio oscuro|
+|&#x1F3FF;|U+1F3FF|Tono oscuro|
+
 
 #### Paquetes evaluados
 
@@ -27,6 +37,8 @@ La biblioteca demoji fue descartada por no proveer una traducción al idioma esp
 #### Herramientas Desarrolladas
 
 Listado de emojis en el dataset y su significado en español.
+
+Esta herramienta lista los emojis [incluyendo tono de piel](emojis_skin_tone.csv) y [sin tono de piel](./emojis.csv).
 ```
 usage: python -m misa.config.tools.emojis [-h] [--all] [--no-skin-tone] [--filename FILENAME]
 
