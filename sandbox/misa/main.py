@@ -3,9 +3,10 @@ import argparse
 from .constants import DATABASE_PATH
 from .dataaccess import CommentsDataSet
 from .preprocess import MentionsRemover, PunctuationRemover, StopWordsRemover, WordStemmer
+from .emojis import EmojiReplacer
 from time import monotonic
 
-_FILTERS = (MentionsRemover, PunctuationRemover, StopWordsRemover, WordStemmer)
+_FILTERS = (MentionsRemover, EmojiReplacer, StopWordsRemover, WordStemmer)
 
 def random_comment():
     start = monotonic()    
@@ -17,6 +18,17 @@ def random_comment():
     elapsed = monotonic() - start
     print(f"Elegir un comentario random tomó {elapsed:.3f} segundos.")
     return res
+
+def dataset(name):
+    start = monotonic()    
+    data = CommentsDataSet(DATABASE_PATH).dataset(name).raw()
+    for comment in data["text"]:
+        text = comment
+        for filter in _FILTERS:
+            text = filter().run(text)
+        print(text)
+    elapsed = monotonic() - start
+    print(f"procesar {len(data)} los comentarios tomó {elapsed:.3f} segundos.")
     
 
 def main():
@@ -27,24 +39,29 @@ def main():
         epilog="""Ejemplo: misa "que mal le pega el alcohol" """)
     parser.add_argument("comment", nargs="?", default="", help="Comentario, vacío para elegir uno de los datos de entrenamiento")
     parser.add_argument("--context", default=False, nargs=1)
-
+    parser.add_argument("--mode", default="random", nargs=1)
+    parser.add_argument("--name", required=True, nargs=1)
+    
     args = parser.parse_args()
     
-    comment = {"text": args.comment} if args.comment else random_comment()
-    
-    print(comment.get("text"))
-    if args.context:
-        print(f"""\n ----------- Título ----------- \n{comment.get("title")}""")
-        print(f"""\n ----------- Posteo original -----------\n{comment.get("context_tweet")}""")
-        print(f"""\n ----------- Artículo -----------\n{comment.get("body")}""")
-    
-    print("----------------------------- Aplicación de filtros -----------------------------")    
-    text = comment.get("text")
-    for filter in _FILTERS:
-        print(filter.__name__)
-        text = filter().run(text)
-        print(text)
+    if args.mode == "random":
+        comment = {"text": args.comment} if args.comment else random_comment()
         
+        print(comment.get("text"))
+        if args.context:
+            print(f"""\n ----------- Título ----------- \n{comment.get("title")}""")
+            print(f"""\n ----------- Posteo original -----------\n{comment.get("context_tweet")}""")
+            print(f"""\n ----------- Artículo -----------\n{comment.get("body")}""")
+        
+        print("----------------------------- Aplicación de filtros -----------------------------")    
+        text = comment.get("text")
+        for filter in _FILTERS:
+            print(filter.__name__)
+            text = filter().run(text)
+            print(text)
+    else:
+        print(f"Procesando dataset {args.name[0]}")
+        dataset(args.name[0])
 
 if __name__ == "__main__":
     main()
