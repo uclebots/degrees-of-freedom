@@ -2,66 +2,106 @@ import argparse
 
 from .constants import DATABASE_PATH
 from .dataaccess import CommentsDataSet
-from .preprocess import MentionsRemover, PunctuationRemover, StopWordsRemover, WordStemmer
-from .emojis import EmojiReplacer
+from .preprocess import Preprocessor
+from .vectorizer import BoW
 from time import monotonic
 
-_FILTERS = (MentionsRemover, EmojiReplacer, StopWordsRemover, WordStemmer)
+from .logging import Logger
 
-def random_comment():
-    start = monotonic()    
-    data = CommentsDataSet(DATABASE_PATH).dataset().raw().sample(n=1)
-    res = {"title": data["title"].iloc[0], 
+class DatasetCommands:
+    @classmethod
+    def add_parser(cls, parser):
+        subparsers = parser.add_subparsers(dest="subcommand")
+        subparsers.add_parser("ls", help="Lista los datasets disponibles")
+        transform = subparsers.add_parser("transform", help="Transforma un dataset completo")
+        transform.add_argument("--name", required=False,
+                               help="Nombre del dataset a transformar, vacío para transformar el dataset completo")
+        
+    def __init__(self, args, logger=None):        
+        self.args = args
+        self.logger = logger
+        
+    def run(self):
+        dataset = CommentsDataSet(DATABASE_PATH, logger=self.logger)
+        if self.args.subcommand == "ls":
+            self._list(dataset)
+        elif self.args.subcommand == "transform":
+            self._process(dataset)
+        else:
+            raise ValueError(f"Comando desconocido: {self.args.subcommand}")
+
+    def _list(self, dataset):
+        print("Datasets disponibles")
+        print("--------------------")
+        data = dataset.datasets
+        for name in data:
+            print(name)
+            
+    def _process(self, dataset):
+        if self.args.name:
+            data = dataset.dataset(self.args.name).raw()
+        else:
+            data = dataset.dataset().raw()
+        preprocessor = Preprocessor(quiet=True, logger=self.logger)
+        documents = []
+        for comment in data["text"]:
+            transformed_comment = preprocessor.run(comment)
+            documents.append(transformed_comment)
+            # print(f"original: {comment}, transformado: {transformed_comment}")
+            
+        vocabulary, bow_matrix = BoW(documents).run()
+        self.logger.info("Vocabulary length: %d", len(vocabulary))
+        # for word in vocabulary:
+        #     print(word)
+        # print(f"Matriz BoW: {bow_matrix}")
+
+class SampleCommands:
+    @classmethod
+    def add_parser(cls, parser):
+        parser.add_argument("--context", action="store_true", help="Muestra el contexto del comentario")
+
+    def __init__(self, args, logger=None):
+        self.args = args
+        self.logger = logger
+
+    def run(self):
+        data = CommentsDataSet(DATABASE_PATH, logger=self.logger).dataset().raw().sample(n=1)
+        comment = {"title": data["title"].iloc[0], 
            "text": data["text"].iloc[0], 
            "context_tweet": data["context_tweet"].iloc[0], 
            "body": data["body"].iloc[0]}
-    elapsed = monotonic() - start
-    print(f"Elegir un comentario random tomó {elapsed:.3f} segundos.")
-    return res
-
-def dataset(name):
-    start = monotonic()    
-    data = CommentsDataSet(DATABASE_PATH).dataset(name).raw()
-    for comment in data["text"]:
-        text = comment
-        for filter in _FILTERS:
-            text = filter().run(text)
-        print(text)
-    elapsed = monotonic() - start
-    print(f"procesar {len(data)} los comentarios tomó {elapsed:.3f} segundos.")
     
-
-def main():
-    parser = argparse.ArgumentParser(
-        prog="misa", 
-        description="""Determina si un comentario corresponde a discurso de odio y muestra cómo lo hace paso a paso.
-                    Sin comentario elige uno del conjunto de datos de entrenamiento.""",
-        epilog="""Ejemplo: misa "que mal le pega el alcohol" """)
-    parser.add_argument("comment", nargs="?", default="", help="Comentario, vacío para elegir uno de los datos de entrenamiento")
-    parser.add_argument("--context", default=False, nargs=1)
-    parser.add_argument("--mode", default="random", nargs=1)
-    parser.add_argument("--name", required=True, nargs=1)
-    
-    args = parser.parse_args()
-    
-    if args.mode == "random":
-        comment = {"text": args.comment} if args.comment else random_comment()
         
         print(comment.get("text"))
-        if args.context:
+        if self.args.context:
             print(f"""\n ----------- Título ----------- \n{comment.get("title")}""")
             print(f"""\n ----------- Posteo original -----------\n{comment.get("context_tweet")}""")
             print(f"""\n ----------- Artículo -----------\n{comment.get("body")}""")
         
         print("----------------------------- Aplicación de filtros -----------------------------")    
-        text = comment.get("text")
-        for filter in _FILTERS:
-            print(filter.__name__)
-            text = filter().run(text)
-            print(text)
+        Preprocessor().run(comment.get("text"))
+        
+
+def main():
+    logger = Logger.create()
+    parser = argparse.ArgumentParser(
+        prog="misa", 
+        description="""Herramienta para procesar comentarios de Twitter y aplicar filtros de preprocesamiento.""",
+        epilog="""Ejemplos: \n
+        misa sample""")
+    subparsers = parser.add_subparsers(dest="command")
+    dataset_cmd = subparsers.add_parser("dataset", help="Procesa un dataset completo")
+    sámple_cmd = subparsers.add_parser("sample", help="Muestra un comentario aleatorio y aplica los filtros de preprocesamiento")
+    DatasetCommands.add_parser(dataset_cmd)
+    SampleCommands.add_parser(sámple_cmd)
+
+    args = parser.parse_args()
+    if args.command == "dataset":
+        DatasetCommands(args, logger=logger).run()
+    elif args.command == "sample":
+        SampleCommands(args, logger=logger).run()
     else:
-        print(f"Procesando dataset {args.name[0]}")
-        dataset(args.name[0])
+        parser.print_help()
 
 if __name__ == "__main__":
     main()

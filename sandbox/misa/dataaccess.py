@@ -1,11 +1,15 @@
 import pandas as pd
 from pathlib import Path
 from .constants import COMMENT_COLUMNS
+from .logging import Logger
 
 class CommentsDataSet:
-    def __init__(self, path: str):
+    def __init__(self, path: str, logger=None):
+        self.logger = logger or Logger.get(__name__)
         parquet_files = Path(path).glob("*.parquet")
         self._data_frames = {f.stem: Comments(pd.read_parquet(f)) for f in parquet_files}
+        self.logger.info("Loaded datasets %s from %s", list(self._data_frames.keys()), path)
+        
 
     @property            
     def datasets(self):

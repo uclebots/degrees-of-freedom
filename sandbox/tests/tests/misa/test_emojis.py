@@ -13,13 +13,13 @@ def test_finder_without_skin_tone():
     assert occurrences == {"👍🏽": ":pulgar_hacia_arriba:"}
 
 def test_replacer_with_skin_tone():
-    replacer = EmojiReplacer(replacements_filename="emojis_skin_tone.csv", skin_tone=True)
+    replacer = EmojiReplacer(skin_tone=True)
     text = "👍🏽"
     result = replacer.run(text)
     assert result == "pulgar hacia arriba tono de piel medio"
     
 def test_replacer_without_skin_tone():
-    replacer = EmojiReplacer(replacements_filename="emojis.csv", skin_tone=False)
+    replacer = EmojiReplacer(skin_tone=False)
     text = "👍🏽"
     result = replacer.run(text)
     assert result == "pulgar hacia arriba"

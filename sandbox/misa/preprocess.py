@@ -3,6 +3,9 @@ from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 from nltk.stem import SnowballStemmer
 
+from .emojis import EmojiReplacer
+from .pipeline import Transformer
+
 _SPACE = " "
 _HASH = "#"
 _MENTION_START = "@"
@@ -11,9 +14,8 @@ _LANGUAGE = "spanish"
 _PUNCTUATION = (_HASH, ",", ".", ":", ";", "¿", "?", "!", "¡", "-", "_")
 
 
-nltk.download('stopwords')
 
-class MentionsRemover:
+class MentionsRemover(Transformer):
     def run(self, text: str) -> str:
         """
         Removes mentions from the given text.
@@ -37,16 +39,19 @@ class MentionsRemover:
                 res += char
         return res.strip()
     
-class StopWordsRemover:
-    def __init__(self):
+class StopWordsRemover(Transformer):
+    def __init__(self, logger=None):
+        super().__init__(logger)
+        nltk.download('stopwords', quiet=True)
         self.stop_words = set(stopwords.words(_LANGUAGE))-set(["no", "ni", "sin"])
+
 
     def run(self, text):
         tokens = word_tokenize(text)
         filtered_tokens = [word for word in tokens if word.lower() not in self.stop_words]
         return " ".join(filtered_tokens)
     
-class PunctuationRemover:
+class PunctuationRemover(Transformer):
         
     def run(self, text):
         res = []
@@ -56,11 +61,31 @@ class PunctuationRemover:
         return "".join(res)
                 
     
-class WordStemmer:
-    def __init__(self):
+class WordStemmer(Transformer):
+    def __init__(self, logger=None):
+        super().__init__(logger)
         self.stemmer = SnowballStemmer(_LANGUAGE)
         
     def run(self, text):
         tokens = word_tokenize(text)
         return " ".join([self.stemmer.stem(word) for word in tokens])
+    
+class Preprocessor:
+    _TRANSFORMERS = (MentionsRemover, PunctuationRemover, EmojiReplacer, StopWordsRemover, 
+                WordStemmer
+                )
+    
+    def __init__(self, transformer_classes=None, quiet=False, logger=None):
+        self.transformers = [f(logger=logger) for f in (transformer_classes if transformer_classes is not None else (self._TRANSFORMERS))]
+        self.quiet = quiet
+        self.logger = logger
+
+    def run(self, text):
+        for transformer in self.transformers:
+            if not self.quiet:
+                print(transformer.__class__.__name__)
+            text = transformer.run(text)
+            if not self.quiet:
+                print(text)
+        return text
                 
