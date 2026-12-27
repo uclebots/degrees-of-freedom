@@ -5,7 +5,7 @@ from nltk.stem import SnowballStemmer
 
 from .emojis import EmojiReplacer
 from .pipeline import Transformer
-
+from .logging import Logger
 _SPACE = " "
 _HASH = "#"
 _MENTION_START = "@"
@@ -72,13 +72,13 @@ class WordStemmer(Transformer):
     
 class Preprocessor:
     _TRANSFORMERS = (MentionsRemover, PunctuationRemover, EmojiReplacer, StopWordsRemover, 
-                WordStemmer
+                WordStemmer # Sin 51655 vs 29956
                 )
     
     def __init__(self, transformer_classes=None, quiet=False, logger=None):
-        self.transformers = [f(logger=logger) for f in (transformer_classes if transformer_classes is not None else (self._TRANSFORMERS))]
         self.quiet = quiet
-        self.logger = logger
+        self.logger = logger or Logger.create(self.__class__.__name__)
+        self.transformers = [f(logger=self.logger) for f in (transformer_classes if transformer_classes is not None else (self._TRANSFORMERS))]
 
     def run(self, text):
         for transformer in self.transformers:

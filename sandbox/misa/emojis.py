@@ -3,6 +3,7 @@ import demoji
 
 from .constants import LANGUAGE
 from .pipeline import Transformer
+from dataclasses import dataclass
 
 SKIN_TONES = {
     "light": "\U0001F3FB",
@@ -14,6 +15,12 @@ SKIN_TONES = {
 
 emoji.config.load_language(LANGUAGE)
 
+@dataclass
+class EmojiOccurrence:
+    chars: str
+    start: int
+    end: int
+    desc: str
 
 class EmojiFinder:
     def __init__(self, 
@@ -30,22 +37,29 @@ class EmojiFinder:
         else:
             raise ValueError(f"Unknown implementation: {implementation}")
         
-    def run(self, text: str) -> dict[str]:
+    def run(self, text: str) -> list[EmojiOccurrence]:
         return self.finder(text)
         
-    def _emoji_find(self, text: str) -> dict[str, str]:
-        occurrences = {}
+    def _emoji_find(self, text: str) -> list[EmojiOccurrence]:
+        occurrences = []
         for match in emoji.analyze(text):
             chars = match.chars
             if not self.include_skin_tone:
                 chars = "".join(c for c in chars if c not in SKIN_TONES.values())
             if chars:
-                occurrences[match.chars] = emoji.EMOJI_DATA[chars]['es']
+                occurrences.append(EmojiOccurrence(chars=match.chars, start=match.value.start, end=match.value.end, desc=match.value.data))
         return occurrences
         
-    def _demoji_find(self, text: str) -> dict[str, str]:
-        return demoji.findall(text)
-    
+    def _demoji_find(self, text: str) -> list[EmojiOccurrence]:
+        occurrences = []
+        distinct_emojis = list(set(demoji.findall(text)))
+        for i, char in enumerate(text):
+            if char in distinct_emojis:
+                start = i
+                end = start + len(char)
+                occurrences.append(EmojiOccurrence(chars=char, start=start, end=end, desc=""))
+        return occurrences
+
 class EmojiReplacer(Transformer):
     def __init__(self, skin_tone: bool = False, logger=None):
         super().__init__(logger)
@@ -61,11 +75,17 @@ class EmojiReplacer(Transformer):
         return replacements
     
     def run(self, text: str) -> str:
-        for emoji_chars, _ in self.finder.run(text).items():
-            if emoji_chars in self.replacements:
-                text = text.replace(emoji_chars, self.replacements[emoji_chars])
+        occurrences = self.finder.run(text)
+        shift = 0
+        for emoji_occurrence in occurrences:            
+            if emoji_occurrence.chars in self.replacements:
+                prev_space = " " if (emoji_occurrence.start + shift > 0 and text[emoji_occurrence.start + shift - 1] != " ") else ""
+                after_space = " " if (emoji_occurrence.end + shift < len(text) and text[emoji_occurrence.end + shift] != " ") else ""
+                replacement = prev_space + self.replacements[emoji_occurrence.chars] + after_space
+                text = text[:emoji_occurrence.start + shift] + replacement + text[emoji_occurrence.end + shift:]
+                shift += len(replacement) - len(emoji_occurrence.chars)
             else:
-                self.logger.warning("No replacement found for emoji: %s", emoji_chars)
+                self.logger.warning("[%s] Reemplazo no encontrado para emoji: %s %s. Texto: %s", self.__class__.__name__, emoji_occurrence.chars, emoji_occurrence.desc, text)
         return text
     
 class EmojiReplacerWithSkinTone(EmojiReplacer):

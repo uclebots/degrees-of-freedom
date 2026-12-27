@@ -16,7 +16,9 @@ class DatasetCommands:
         transform = subparsers.add_parser("transform", help="Transforma un dataset completo")
         transform.add_argument("--name", required=False,
                                help="Nombre del dataset a transformar, vacío para transformar el dataset completo")
-        
+        find = subparsers.add_parser("find", help="Encuentra comentarios que contengan un texto específico en un dataset")
+        find.add_argument("--text", required=True, help="Texto a buscar en los comentarios")
+
     def __init__(self, args, logger=None):        
         self.args = args
         self.logger = logger
@@ -27,6 +29,8 @@ class DatasetCommands:
             self._list(dataset)
         elif self.args.subcommand == "transform":
             self._process(dataset)
+        elif self.args.subcommand == "find":
+            self._find(dataset)
         else:
             raise ValueError(f"Comando desconocido: {self.args.subcommand}")
 
@@ -35,7 +39,7 @@ class DatasetCommands:
         print("--------------------")
         data = dataset.datasets
         for name in data:
-            print(name)
+            print(name, data[name].raw())
             
     def _process(self, dataset):
         if self.args.name:
@@ -52,8 +56,14 @@ class DatasetCommands:
         vocabulary, bow_matrix = BoW(documents).run()
         self.logger.info("Vocabulary length: %d", len(vocabulary))
         # for word in vocabulary:
-        #     print(word)
+        print(list(vocabulary))
         # print(f"Matriz BoW: {bow_matrix}")
+
+    def _find(self, dataset):
+        data = dataset.dataset().raw()
+        found_comments = data[data["text"].str.contains(self.args.text, case=False, na=False)]
+        for _, row in found_comments.iterrows():
+            print(f"text: {row['text']}")
 
 class SampleCommands:
     @classmethod

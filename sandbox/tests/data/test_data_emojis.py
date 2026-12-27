@@ -1,0 +1,9 @@
+from misa.emojis import EmojiReplacer
+
+def test_comment_multiple_emojis():
+    comment = 'Y USTEDES ,AGRANDANDO LA GRIETA  ,CON SUS COMENTARIOS "A PROPÓSITO " YA NO PARECEN ,SON C5N ✌🏿🧑🏿💰✌🏿👩🏿💰✌🏿🧑🏿💰✌🏿👩🏿💰💰💰💰💰💰💰💰💰💰💰'
+    assert EmojiReplacer().run(comment) == """Y USTEDES ,AGRANDANDO LA GRIETA  ,CON SUS COMENTARIOS "A PROPÓSITO " YA NO PARECEN ,SON C5N mano con señal de victoria persona adulta bolsa de dinero mano con señal de victoria mujer bolsa de dinero mano con señal de victoria persona adulta bolsa de dinero mano con señal de victoria mujer bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero"""
+    
+def test_comment_multiple_emojis_skin_tone():
+    comment = 'Y USTEDES ,AGRANDANDO LA GRIETA  ,CON SUS COMENTARIOS "A PROPÓSITO " YA NO PARECEN ,SON C5N ✌🏿🧑🏿💰✌🏿👩🏿💰✌🏿🧑🏿💰✌🏿👩🏿💰💰💰💰💰💰💰💰💰💰💰'
+    assert EmojiReplacer(skin_tone=True).run(comment) == """Y USTEDES ,AGRANDANDO LA GRIETA  ,CON SUS COMENTARIOS "A PROPÓSITO " YA NO PARECEN ,SON C5N mano con señal de victoria tono de piel oscuro persona adulta tono de piel oscuro bolsa de dinero mano con señal de victoria tono de piel oscuro mujer tono de piel oscuro bolsa de dinero mano con señal de victoria tono de piel oscuro persona adulta tono de piel oscuro bolsa de dinero mano con señal de victoria tono de piel oscuro mujer tono de piel oscuro bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero bolsa de dinero"""    
