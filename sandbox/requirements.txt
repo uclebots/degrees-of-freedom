@@ -4,6 +4,8 @@ nltk
 pyarrow
 emoji
 demoji>=2.0.0
+tidyX
+spacy
 ipykernel
 pytest
 pytest-mock

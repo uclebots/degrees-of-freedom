@@ -6,6 +6,13 @@
 1. nltk
 1. emoji
 1. demoji
+1. tidyX
+
+Para el funcionamiento de TidyX es necesario bajar el paquete del idioma Español para lematización. En este proyecto, la biblioteca se usa para lematización y eliminación de letras repetidas.
+
+```
+python -m spacy download es_core_news_sm
+```
 
 ## Pre-procesamiento de Tweets
 ### Reemplazo de Emojis

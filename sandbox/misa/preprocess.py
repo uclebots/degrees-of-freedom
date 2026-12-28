@@ -2,7 +2,7 @@ import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 from nltk.stem import SnowballStemmer
-
+from tidyX import TextPreprocessor
 from .emojis import EmojiReplacer
 from .pipeline import Transformer
 from .logging import Logger
@@ -12,7 +12,6 @@ _MENTION_START = "@"
 _WORD_ENDS = (_SPACE, _HASH)
 _LANGUAGE = "spanish"
 _PUNCTUATION = (_HASH, ",", ".", ":", ";", "¿", "?", "!", "¡", "-", "_")
-
 
 
 class MentionsRemover(Transformer):
@@ -60,7 +59,10 @@ class PunctuationRemover(Transformer):
                 res.append(c)
         return "".join(res)
                 
-    
+class RepetitionRemover(Transformer):
+    def run(self, text) -> str:
+        return TextPreprocessor.remove_repetitions(text, exceptions=("r", "l"))        
+            
 class WordStemmer(Transformer):
     def __init__(self, logger=None):
         super().__init__(logger)
@@ -71,7 +73,7 @@ class WordStemmer(Transformer):
         return " ".join([self.stemmer.stem(word) for word in tokens])
     
 class Preprocessor:
-    _TRANSFORMERS = (MentionsRemover, PunctuationRemover, EmojiReplacer, StopWordsRemover, 
+    _TRANSFORMERS = (MentionsRemover, RepetitionRemover, PunctuationRemover, EmojiReplacer, StopWordsRemover, 
                 WordStemmer # Sin 51655 vs 29956
                 )
     
